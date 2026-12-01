@@ -1,70 +1,27 @@
-# 🛡️ DaemonGuard
-> **Smart Linux Resource Optimization, Waste Scoring & Real-Time Telemetry Engine**
+# DaemonGuard 2.0 — Desktop Resource Monitor
 
-DaemonGuard is a lightweight, intelligent system resource management tool for Linux environments. It combines multi-factor waste scoring, risk-aware process termination, automated policy enforcement, historical telemetry database, and desktop notifications.
+A native Python/Tkinter desktop application, not a browser dashboard. Python 3.9+ and psutil are required. Designed for Windows, Linux and macOS; platform-specific behavior needs testing.
 
----
+## Windows setup
+Extract the ZIP, open the DaemonGuard folder and double-click `Start_DaemonGuard.bat`. Python must be installed and on PATH. The launcher installs dependencies into a local virtual environment on first run. Alternatively:
 
-## 🚀 Key Features
-
-* **📊 Real-Time System Telemetry:** Live collection of process-level CPU, RAM, uptime, and state metrics using psutil.
-* **🧠 Smart Waste Scoring Engine:** Multi-factor logic evaluating resource usage alongside process lifecycle to identify true resource hogs without accidental system crashes.
-* **🛡️ Safe Process Guardrails:** Built-in safeguards preventing accidental termination of critical system processes (PIDs 1, 2, desktop environment managers).
-* **🔔 Native Desktop Alerts:** Instant system notifications using Linux notify-send when high-risk processes exceed safety thresholds.
-* **📈 Historical Telemetry (SQLite):** Time-series database logging system usage over time with line chart analytics.
-* **🤖 Automated Cleanup Policy:** Configurable waste score threshold to auto-terminate resource hogs with one click.
-* **⚙️ Systemd Service Support:** Runs as a persistent background daemon on system startup.
-
----
-
-## 🏗️ Architecture & Modules
-
-* **collector.py** – System telemetry gathering via psutil.
-* **engine.py** – Multi-factor Waste Score calculation & Risk Classification logic.
-* **actions.py** – Safe process termination and Desktop Popup Alerts (notify-send).
-* **database.py** – SQLite database initialization and historical telemetry logging.
-* **app.py** – Interactive Streamlit web-based control panel and analytics dashboard.
-
----
-
-## 🛠️ Installation & Setup
-
-### 1. Clone Repository
-```bash
-git clone https://github.com/pasindu2173/DaemonGuard.git
-cd DaemonGuard
+```
+python -m pip install -r requirements.txt
+python app.py
 ```
 
-### 2. Create Virtual Environment & Install Dependencies
-```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-```
+On Linux/macOS use `python3` instead. Linux distributions may require a separate Tk package (e.g. `python3-tk` on Ubuntu). Do not run as administrator/root.
 
-### 3. Run the Dashboard
-```bash
-streamlit run app.py
-```
+## Model
+Resource pressure score = 100 × (0.45C + 0.35M + 0.20P), where C is average machine-wide process CPU share divided by 20%, M is RSS divided by 10% of physical memory, both capped at 1, and P is the fraction of recent CPU samples at or above 5%. Up to five samples are retained and at least three are required. These coefficients are provisional engineering design choices, not scientifically validated thresholds. A high score is not evidence of waste. RSS can include shared memory. Process purpose and foreground activity are not inferred.
 
----
+## Features and safeguards
+Live search and priority filters, light/dark themes, candidate preview, selected-process confirmation, CSV exports, SQLite history and CPU/RAM trend chart. History is kept in ~/.daemonguard/history_v2.db, with a 10,000-record limit. Old database is not migrated. Automatic bulk termination and forced kill were intentionally removed. System and other-account protections are best effort, not exhaustive. Ending any process can lose unsaved work. No background service or notifications when the application is closed.
 
-## ⚙️ Running as a Systemd Service (Background Daemon)
+Modules: app.py (GUI), collector.py (sampling), engine.py (score), actions.py (termination guard), database.py (history).
 
-To keep DaemonGuard active in the background automatically:
+## Optional Windows executable
+After installing requirements, install PyInstaller and run `python -m PyInstaller --onefile --windowed --name DaemonGuard app.py` on Windows. The executable will be in dist. No prebuilt executable is included.
 
-1. Copy the service definition:
-```bash
-sudo nano /etc/systemd/system/daemonguard.service
-```
-2. Enable and start the service:
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable daemonguard.service
-sudo systemctl start daemonguard.service
-```
-
----
-
-## 📝 License
-Distributed under the MIT License. Built for Linux Engineers and System Administrators.
+## 2.6: Application groups
+Applications view groups accessible processes by exact executable path and account, not window ownership. Protected or unverifiable processes remain individual rows. Expand a group for individual PIDs; group score is the maximum member score and memory is summed RSS (shared memory may be counted twice). End Task requests Windows window closure, then asks separately before terminating remaining confirmed PIDs. It does not target newly spawned processes or different executables. End Process targets one PID. Save work before either action. Windows-specific closure has not been tested on Windows. On other operating systems the first stage only checks the confirmed PIDs.
